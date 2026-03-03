@@ -193,6 +193,8 @@ type unmarshal struct {
 	mathPkg    generator.Single
 	typesPkg   generator.Single
 	binaryPkg  generator.Single
+	uniquePkg  generator.Single
+	unsafePkg  generator.Single
 	localName  string
 }
 
@@ -652,7 +654,24 @@ func (p *unmarshal) field(file *generator.FileDescriptor, msg *generator.Descrip
 		p.P(`return `, p.ioPkg.Use(), `.ErrUnexpectedEOF`)
 		p.Out()
 		p.P(`}`)
-		if oneof {
+		intern := gogoproto.IsIntern(field)
+		if intern {
+			p.P(`var stringValue string`)
+			p.P(`if intStringLen > 0 {`)
+			p.In()
+			p.P(`stringValue = `, p.uniquePkg.Use(), `.Make[string](`, p.unsafePkg.Use(), `.String(&dAtA[iNdEx], intStringLen)).Value()`)
+			p.Out()
+			p.P(`}`)
+			if oneof {
+				p.P(`m.`, fieldname, ` = &`, p.OneOfTypeName(msg, field), `{stringValue}`)
+			} else if repeated {
+				p.P(`m.`, fieldname, ` = append(m.`, fieldname, `, stringValue)`)
+			} else if proto3 || !nullable {
+				p.P(`m.`, fieldname, ` = stringValue`)
+			} else {
+				p.P(`m.`, fieldname, ` = &stringValue`)
+			}
+		} else if oneof {
 			p.P(`m.`, fieldname, ` = &`, p.OneOfTypeName(msg, field), `{`, typ, `(dAtA[iNdEx:postIndex])}`)
 		} else if repeated {
 			p.P(`m.`, fieldname, ` = append(m.`, fieldname, `, `, typ, `(dAtA[iNdEx:postIndex]))`)
@@ -1306,6 +1325,8 @@ func (p *unmarshal) Generate(file *generator.FileDescriptor) {
 	p.mathPkg = p.NewImport("math")
 	p.typesPkg = p.NewImport("github.com/gogo/protobuf/types")
 	p.binaryPkg = p.NewImport("encoding/binary")
+	p.uniquePkg = p.NewImport("unique")
+	p.unsafePkg = p.NewImport("unsafe")
 	fmtPkg := p.NewImport("fmt")
 	protoPkg := p.NewImport("github.com/gogo/protobuf/proto")
 	if !gogoproto.ImportsGoGoProto(file.FileDescriptorProto) {

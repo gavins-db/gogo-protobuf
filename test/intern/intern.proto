@@ -1,0 +1,22 @@
+syntax = "proto3";
+
+package intern;
+
+option go_package = "github.com/gogo/protobuf/test/intern";
+
+import "github.com/gogo/protobuf/gogoproto/gogo.proto";
+
+option (gogoproto.unmarshaler_all) = true;
+option (gogoproto.marshaler_all) = true;
+option (gogoproto.sizer_all) = true;
+
+message Label {
+  string name  = 1 [(gogoproto.intern) = true];
+  string value = 2 [(gogoproto.intern) = true];
+}
+
+message InternedMessage {
+  string interned_field = 1 [(gogoproto.intern) = true];
+  string normal_field = 2;
+  repeated Label labels = 3 [(gogoproto.nullable) = false];
+}

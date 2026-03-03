@@ -1,6 +1,6 @@
 module github.com/gogo/protobuf
 
-go 1.15
+go 1.23
 
 require (
 	github.com/kisielk/errcheck v1.5.0 // indirect
